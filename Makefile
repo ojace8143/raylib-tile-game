@@ -1,30 +1,31 @@
 CC       := cc
 RAYLIB   := lib/raylib
 
-CFLAGS   := -std=c99 -Wall -Wextra -O2
+CFLAGS   := -std=c99 -Wall -Wextra -O2 -MMD -MP
 CPPFLAGS := -I$(RAYLIB)/include -Isrc
 LDFLAGS  := -L$(RAYLIB)/lib
 LDLIBS   := -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
 TARGET   := game
-SRC      := $(wildcard src/*.c)
-OBJ      := $(SRC:src/%.c=build/%.o)
+SRC      := $(shell find src -name '*.c')
+OBJ      := $(patsubst src/%.c,build/%.o,$(SRC))
+DEPS     := $(OBJ:.o=.d)
 
 all: $(TARGET)
 
 $(TARGET): $(OBJ)
 	$(CC) $(OBJ) $(LDFLAGS) $(LDLIBS) -o $@
 
-build/%.o: src/%.c | build
+build/%.o: src/%.c
+	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-
-build:
-	mkdir -p $@
 
 clean:
 	rm -rf build $(TARGET)
 
-run:
+run: $(TARGET)
 	./$(TARGET)
+
+-include $(DEPS)
 
 .PHONY: all clean run
