@@ -24,7 +24,7 @@ void InitRoom(Room *room) {
         }
 }
 
-void DrawRoom(Room *room, int gap) {
+void DrawRoom(const Room *room, int gap) {
         for (int x = 0; x < ROOM_WIDTH; x++) {
                 for (int y = 0; y < ROOM_HEIGHT; y++) {
                         Tile tile = room->tiles[x][y];

@@ -1,5 +1,5 @@
-#ifndef TILE_H
-#define TILE_H
+#ifndef TILES_H
+#define TILES_H
 
 #include "raylib.h"
 #include "config.h"
