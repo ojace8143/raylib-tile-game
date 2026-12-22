@@ -22,6 +22,4 @@ typedef struct Room {
 } Room;
 
 void SetTileType(Room *room, int x, int y, TileType type);
-void InitRoom(Room *room);
-void DrawRoom(Room *room, int gap);
 #endif

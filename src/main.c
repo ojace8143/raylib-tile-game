@@ -2,6 +2,7 @@
 #include "config.h"
 
 #include "tiles.h"
+#include "rooms.h"
 
 int main(void)
 {
