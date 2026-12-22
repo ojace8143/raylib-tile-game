@@ -10,6 +10,6 @@
 #define ROOM_HEIGHT 24
 #define ROOM_WIDTH 32
 #define TILE_SIZE 16
-#define TILE_GAP 1
+#define TILE_GAP 2
 
 #endif

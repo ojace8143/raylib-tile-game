@@ -10,6 +10,7 @@ int main(void)
 
     Room room;
     InitRoom(&room);
+    SetTileType(&room, 5, 8, TILE_CEILING);
 
     while (!WindowShouldClose())
     {
