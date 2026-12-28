@@ -7,11 +7,21 @@
 
 struct Room {
         Tile tiles[ROOM_WIDTH][ROOM_HEIGHT];
+        int width;
+        int height;
         Vector2 origin;
 };
 
-void InitRoom(Room *room, Vector2 origin);
+typedef struct RoomWorld {
+        Room *rooms;
+        int count;
+        int capacity;
+} RoomWorld;
+
+void InitRoom(Room *room, Vector2 origin, int width, int height);
 void DrawRoom(const Room *room, int gap);
-void GenerateRoom(Vector2 origin);
+void GenerateWorld(RoomWorld *world);
+void DrawWorld(const RoomWorld *world, int gap);
+void FreeWorld(RoomWorld *world);
 
 #endif
