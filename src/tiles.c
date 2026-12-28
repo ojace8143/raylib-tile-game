@@ -1,5 +1,6 @@
 #include "raylib.h"
 #include "tiles.h"
+#include "rooms.h"
 #include "config.h"
 
 void SetTileType(Room *room, int x, int y, TileType type) {

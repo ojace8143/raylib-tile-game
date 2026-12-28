@@ -2,7 +2,8 @@
 #include "config.h"
 #include "rooms.h"
 
-void InitRoom(Room *room) {
+void InitRoom(Room *room, Vector2 origin) {
+        room->origin = origin;
         for (int y = 0; y < ROOM_HEIGHT; y++) {
                 for (int x = 0; x < ROOM_WIDTH; x++) {
                         bool on_border = (

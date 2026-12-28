@@ -17,9 +17,7 @@ typedef struct Tile {
         TileType type;
 } Tile;
 
-typedef struct Room {
-        Tile tiles[ROOM_WIDTH][ROOM_HEIGHT];
-} Room;
+typedef struct Room Room;
 
 void SetTileType(Room *room, int x, int y, TileType type);
 #endif
