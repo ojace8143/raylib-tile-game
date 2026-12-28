@@ -12,7 +12,7 @@
 
 // tiles
 #define TILE_SIZE 16
-#define TILE_GAP 2
+#define TILE_GAP 0
 
 // room generation
 #define START_ROOM_COUNT 10

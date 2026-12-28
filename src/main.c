@@ -14,13 +14,12 @@ int main(void) {
 
         Cam cam;
         InitCam(&cam);
+        cam.camera.target = GetRoomCenter(&world.rooms[0]);
+        cam.target = cam.camera.target;
 
         while (!WindowShouldClose()) {
-                Vector2 room_center = {
-                        world.rooms[0].origin.x + (ROOM_WIDTH * (TILE_SIZE + TILE_GAP)) / 2.0f,
-                        world.rooms[0].origin.y + (ROOM_HEIGHT * (TILE_SIZE + TILE_GAP)) / 2.0f
-                };
-                UpdateCam(&cam, room_center, GetFrameTime());
+                HandleCamInput(&cam, &world);
+                UpdateCam(&cam, cam.target, GetFrameTime());
 
                 BeginDrawing();
                         ClearBackground(SKYBLUE);

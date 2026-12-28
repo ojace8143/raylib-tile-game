@@ -207,6 +207,44 @@ void DrawRoom(const Room *room, int gap) {
         }
 }
 
+Vector2 GetRoomCenter(const Room *room) {
+        float pitch = RoomPitch();
+        float width_px = (room->width - 1) * pitch + TILE_SIZE;
+        float height_px = (room->height - 1) * pitch + TILE_SIZE;
+
+        return (Vector2){
+                room->origin.x + width_px / 2.0f,
+                room->origin.y + height_px / 2.0f
+        };
+}
+
+static int OppositeDirection(int dir) {
+        if (dir == ROOM_DIR_RIGHT) {
+                return ROOM_DIR_LEFT;
+        }
+        if (dir == ROOM_DIR_LEFT) {
+                return ROOM_DIR_RIGHT;
+        }
+        if (dir == ROOM_DIR_DOWN) {
+                return ROOM_DIR_UP;
+        }
+        return ROOM_DIR_DOWN;
+}
+
+int FindRoomNeighbor(const RoomWorld *world, int room_index, int dir) {
+        for (int i = 0; i < world->connection_count; i++) {
+                const RoomConnection *connection = &world->connections[i];
+
+                if (connection->from == room_index && connection->dir == dir) {
+                        return connection->to;
+                }
+                if (connection->to == room_index && connection->dir == OppositeDirection(dir)) {
+                        return connection->from;
+                }
+        }
+        return -1;
+}
+
 void RoomConnect(RoomWorld *world, int from_index, int to_index, int dir, int edge_tile) {
         if (from_index < 0 || from_index >= world->count ||
                         to_index < 0 || to_index >= world->count) {
