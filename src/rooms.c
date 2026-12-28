@@ -71,37 +71,85 @@ static int ChooseEdgeTile(int edge_length) {
         return GetRandomValue(min, max);
 }
 
+static int ChildOpeningTile(const Room *child, int dir) {
+        if (dir == 0 || dir == 1) {
+                return child->height / 2;
+        }
+        return child->width / 2;
+}
+
 static Vector2 PlaceNeighborOrigin(const Room *parent, int dir, int edge_tile,
                 int new_width, int new_height) {
         float pitch = RoomPitch();
-        float tile_center = TILE_SIZE / 2.0f;
-        float child_span_x = (new_width - 1) * pitch + TILE_SIZE;
-        float child_span_y = (new_height - 1) * pitch + TILE_SIZE;
-        float edge_tile_center_y = parent->origin.y + edge_tile * pitch + tile_center;
-        float edge_tile_center_x = parent->origin.x + edge_tile * pitch + tile_center;
+        float child_center_y = (new_height / 2) * pitch;
+        float child_center_x = (new_width / 2) * pitch;
+        float parent_tile_y = edge_tile * pitch;
+        float parent_tile_x = edge_tile * pitch;
 
         if (dir == 0) {
                 return (Vector2){
                         parent->origin.x + (parent->width + 1) * pitch,
-                        edge_tile_center_y - child_span_y / 2.0f
+                        parent->origin.y + parent_tile_y - child_center_y
                 };
         }
         if (dir == 1) {
                 return (Vector2){
                         parent->origin.x - (new_width + 1) * pitch,
-                        edge_tile_center_y - child_span_y / 2.0f
+                        parent->origin.y + parent_tile_y - child_center_y
                 };
         }
         if (dir == 2) {
                 return (Vector2){
-                        edge_tile_center_x - child_span_x / 2.0f,
+                        parent->origin.x + parent_tile_x - child_center_x,
                         parent->origin.y + (parent->height + 1) * pitch
                 };
         }
         return (Vector2){
-                edge_tile_center_x - child_span_x / 2.0f,
+                parent->origin.x + parent_tile_x - child_center_x,
                 parent->origin.y - (new_height + 1) * pitch
         };
+}
+
+static void SetOpening(Room *room, int dir, int tile, bool is_child) {
+        int x;
+        int y;
+
+        if (is_child) {
+                tile = ChildOpeningTile(room, dir);
+        }
+
+        if (dir == 0) {
+                x = is_child ? 0 : room->width - 1;
+                y = tile;
+        } else if (dir == 1) {
+                x = is_child ? room->width - 1 : 0;
+                y = tile;
+        } else if (dir == 2) {
+                x = tile;
+                y = is_child ? 0 : room->height - 1;
+        } else {
+                x = tile;
+                y = is_child ? room->height - 1 : 0;
+        }
+
+        SetTileType(room, x, y, TILE_FLOOR);
+}
+
+static bool AddConnection(RoomWorld *world, RoomConnection connection) {
+        if (world->connection_count >= world->connection_capacity) {
+                int new_capacity = world->connection_capacity == 0 ? 8 : world->connection_capacity * 2;
+                RoomConnection *new_connections = realloc(
+                                world->connections,
+                                new_capacity * sizeof(RoomConnection));
+                if (new_connections == NULL) {
+                        return false;
+                }
+                world->connections = new_connections;
+                world->connection_capacity = new_capacity;
+        }
+
+        world->connections[world->connection_count++] = connection;
+        return true;
 }
 
 void InitRoom(Room *room, Vector2 origin, int width, int height) {
@@ -159,10 +207,32 @@ void DrawRoom(const Room *room, int gap) {
         }
 }
 
+void RoomConnect(RoomWorld *world, int from_index, int to_index, int dir, int edge_tile) {
+        if (from_index < 0 || from_index >= world->count ||
+                        to_index < 0 || to_index >= world->count) {
+                return;
+        }
+
+        Room *from = &world->rooms[from_index];
+        Room *to = &world->rooms[to_index];
+
+        SetOpening(from, dir, edge_tile, false);
+        SetOpening(to, dir, edge_tile, true);
+        AddConnection(world, (RoomConnection){
+                .from = from_index,
+                .to = to_index,
+                .dir = dir,
+                .edge_tile = edge_tile
+        });
+}
+
 void GenerateWorld(RoomWorld *world) {
         world->rooms = NULL;
         world->count = 0;
         world->capacity = 0;
+        world->connections = NULL;
+        world->connection_count = 0;
+        world->connection_capacity = 0;
 
         if (!AddRoom(world, (Vector2){ 0.0f, 0.0f }, ROOM_WIDTH, ROOM_HEIGHT)) {
                 return;
@@ -191,13 +261,50 @@ void GenerateWorld(RoomWorld *world) {
                                 continue;
                         }
 
-                        AddRoom(world, origin, new_width, new_height);
+                        if (!AddRoom(world, origin, new_width, new_height)) {
+                                break;
+                        }
+                        int child_index = world->count - 1;
+                        RoomConnect(world, parent_index, child_index, dir, edge_tile);
                         break;
                 }
         }
 }
 
 void DrawWorld(const RoomWorld *world, int gap) {
+        float pitch = TILE_SIZE + gap;
+
+        for (int i = 0; i < world->connection_count; i++) {
+                const RoomConnection *connection = &world->connections[i];
+                const Room *from = &world->rooms[connection->from];
+                float gx;
+                float gy;
+
+                if (connection->dir == 0) {
+                        gx = from->origin.x + from->width * pitch;
+                        gy = from->origin.y + connection->edge_tile * pitch;
+                } else if (connection->dir == 1) {
+                        gx = from->origin.x - pitch;
+                        gy = from->origin.y + connection->edge_tile * pitch;
+                } else if (connection->dir == 2) {
+                        gx = from->origin.x + connection->edge_tile * pitch;
+                        gy = from->origin.y + from->height * pitch;
+                } else {
+                        gx = from->origin.x + connection->edge_tile * pitch;
+                        gy = from->origin.y - pitch;
+                }
+
+                if (connection->dir == 0 || connection->dir == 1) {
+                        DrawRectangle((int)gx, (int)(gy - pitch), TILE_SIZE, TILE_SIZE, DARKGRAY);
+                        DrawRectangle((int)gx, (int)gy, TILE_SIZE, TILE_SIZE, LIGHTGRAY);
+                        DrawRectangle((int)gx, (int)(gy + pitch), TILE_SIZE, TILE_SIZE, DARKGRAY);
+                } else {
+                        DrawRectangle((int)(gx - pitch), (int)gy, TILE_SIZE, TILE_SIZE, DARKGRAY);
+                        DrawRectangle((int)gx, (int)gy, TILE_SIZE, TILE_SIZE, LIGHTGRAY);
+                        DrawRectangle((int)(gx + pitch), (int)gy, TILE_SIZE, TILE_SIZE, DARKGRAY);
+                }
+        }
+
         for (int i = 0; i < world->count; i++) {
                 DrawRoom(&world->rooms[i], gap);
         }
@@ -205,7 +312,11 @@ void DrawWorld(const RoomWorld *world, int gap) {
 
 void FreeWorld(RoomWorld *world) {
         free(world->rooms);
+        free(world->connections);
         world->rooms = NULL;
         world->count = 0;
         world->capacity = 0;
+        world->connections = NULL;
+        world->connection_count = 0;
+        world->connection_capacity = 0;
 }
